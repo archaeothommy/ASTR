@@ -79,7 +79,7 @@ normalise_geochem <- function(df, reference = names(references_geochem)) {
   # Normalisation
   df_norm <- as.data.frame(
     mapply(function(x) {
-        t(t(df[[x]]) / as.numeric(references_geochem[[reference]][x]))
+      t(t(df[[x]]) / as.numeric(references_geochem[[reference]][x]))
     },
     elements
     )
