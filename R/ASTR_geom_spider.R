@@ -17,9 +17,11 @@
 #' @param reference Character string with what the data should be normalised to;
 #'   see [normalise_data] fur further details. If `NULL`, the default, data will
 #'   not be normalised.
-#' @param na.rm Logical; whether to remove missing values (NAs) from `y` before
-#'   drawing. If `FALSE` (the default), missing values are removed with a
-#'   warning; if `TRUE`, they are silently removed.
+#' @param na.rm Logical; retained for compatibility with [ggplot2::layer()].
+#'   `geom_spider()` does not remove missing values. Instead, the line is
+#'   broken at any `NA` element, so each contiguous run of non-missing values
+#'   is drawn as a separate segment. Connecting across a gap would imply data
+#'   that was not measured.
 #' @param ... Other arguments passed on to [ggplot2::layer()]. These are often
 #'   aesthetics used to set a fixed value, such as `colour = "red"` or `alpha =
 #'   0.5`.
