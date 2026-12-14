@@ -64,13 +64,16 @@ to use \code{position_jitter()}, give the position as \code{"jitter"}.
 \link[ggplot2:layer_positions]{layer position} documentation.
 }}
 
-\item{na.rm}{Logical; whether to remove missing values (NAs) from \code{y} before
-drawing. If \code{FALSE} (the default), missing values are removed with a
-warning; if \code{TRUE}, they are silently removed.}
+\item{na.rm}{Logical; retained for compatibility with \code{\link[ggplot2:layer]{ggplot2::layer()}}.
+\code{geom_spider()} does not remove missing values. Instead, the line is
+broken at any \code{NA} element, so each contiguous run of non-missing values
+is drawn as a separate segment. Connecting across a gap would imply data
+that was not measured.}
 
-\item{reference}{Character string with what the data should be normalised to;
-see \link{normalise_data} fur further details. If \code{NULL}, the default, data will
-not be normalised.}
+\item{reference}{Character string with the name of the geochemical
+reference composition the data should be normalised to; see
+\link{references_geochem} for available options and \link{normalise_geochem} for
+further details. If \code{NULL}, the default, data will not be normalised.}
 
 \item{show.legend}{logical. Should this layer be included in the legends?
 \code{NA}, the default, includes if any aesthetics are mapped.
@@ -102,9 +105,14 @@ The elements can be supplied either as user-defined character vector or
 pre-made sets. See \link{standard_groups} for a list of available sets.
 The geom will throw an error if any of the supplied elements is not matched by
 a column name in the supplied data.
+
+For \link[=ASTR]{ASTR objects} without normalisation (\code{reference = NULL}), all
+elements must have the same unit. Otherwise, an error is thrown and the
+values must be converted into a common unit first, e.g. with
+\code{\link[=unify_concentration_unit]{unify_concentration_unit()}} for mass fractions or \code{\link[=at_to_wt]{at_to_wt()}} for at\%.
 }
 \section{Aesthetics}{
- \code{geom_spidergram()} understands the
+ \code{geom_spider()} understands the
 following aesthetic values (required aesthetics are in bold):
 \itemize{
 \item \strong{\code{elements}} (character vector with the list of elements to be plotted)

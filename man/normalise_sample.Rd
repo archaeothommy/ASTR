@@ -22,6 +22,10 @@ The input data frame with normalised values.
 Normalises all numeric columns in a data frame by dividing them by the
 respective values of a reference sample.
 }
+\details{
+For \link[=ASTR]{ASTR objects}, only the concentration columns are normalised. The
+normalised values are unitless.
+}
 \examples{
 df <- data.frame(
   ID = c("A", "B", "C"),

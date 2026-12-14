@@ -15,7 +15,8 @@
 #'
 #' For [ASTR objects][ASTR] without normalisation (`reference = NULL`), all
 #' elements must have the same unit. Otherwise, an error is thrown and the
-#' values must be converted into a common unit first.
+#' values must be converted into a common unit first, e.g. with
+#' [unify_concentration_unit()] for mass fractions or [at_to_wt()] for at%.
 #'
 #' @inheritParams ggplot2::layer
 #' @param reference Character string with the name of the geochemical
@@ -275,7 +276,8 @@ drop_shared_unit <- function(df) {
     stop(
       "All elements must have the same unit, but found: ",
       paste0(names(col_units), " [", col_units, "]", collapse = ", "),
-      ". Please convert them into a common unit first."
+      ". Please convert them into a common unit first. ",
+      unit_conversion_hint(mass_fractions = TRUE)
     )
   }
 

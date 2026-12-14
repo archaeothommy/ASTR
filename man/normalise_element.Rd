@@ -21,6 +21,19 @@ Normalises values in all numeric columns in a data frame by dividing them by
 the values of a reference element column, expressing each element as a ratio
 relative to the reference element.
 }
+\details{
+For \link[=ASTR]{ASTR objects}, only the concentration columns are normalised and
+\code{reference} must be one of them. Mass fractions (e.g. wt\% and ppm) are
+converted into a common unit before division, so that their ratios are
+unitless. Ratios involving other units keep the combined unit, e.g. a column
+in at\% divided by one in wt\%. Columns in at\% cannot be converted one by one
+because the conversion depends on the whole composition of a sample. To
+compare such columns, convert the composition with \code{\link[=at_to_wt]{at_to_wt()}} or
+\code{\link[=wt_to_at]{wt_to_at()}} first.
+
+For all other data frames, all numeric columns are normalised and the user
+must ensure that they share the same unit.
+}
 \examples{
 df <- data.frame(
   ID = c("A", "B"),
