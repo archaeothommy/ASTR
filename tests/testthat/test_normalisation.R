@@ -23,9 +23,9 @@ test_that("normalise_geochem handles all cases", {
   result <- normalise_geochem(df, reference = "chondrite")
 
   # Check normalization math (using real reference values)
-  expect_equal(result$La_chondrite, units::drop_units(df$La / references_geochem$chondrite["La"]))
-  expect_equal(result$Ce_chondrite, units::drop_units(df$Ce / references_geochem$chondrite["Ce"]))
-  expect_equal(result$Nd_chondrite, units::drop_units(df$Nd / references_geochem$chondrite["Nd"]))
+  expect_equal(result$La_chondrite, df$La / as.numeric(references_geochem$chondrite["La"]))
+  expect_equal(result$Ce_chondrite, df$Ce / as.numeric(references_geochem$chondrite["Ce"]))
+  expect_equal(result$Nd_chondrite, df$Nd / as.numeric(references_geochem$chondrite["Nd"]))
 
   # Check non-element columns unchanged
   expect_equal(result$X, df$X)
@@ -57,6 +57,13 @@ test_that("ASTR objects handled as intended", {
   expect_equal(
     attributes(normalised[["Sb_chondrite"]]),
     attributes(test_input[["Sample"]])
+  )
+
+  # values with units are converted before normalisation (mg/kg / mg/kg)
+  expect_equal(
+    as.numeric(normalised[["Sb_chondrite"]]),
+    as.numeric(test_input[["Sb"]]) /
+      as.numeric(references_geochem$chondrite["Sb"])
   )
 
 })

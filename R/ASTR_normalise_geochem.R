@@ -79,7 +79,15 @@ normalise_geochem <- function(df, reference = names(references_geochem)) {
   # Normalisation
   df_norm <- as.data.frame(
     mapply(function(x) {
-      t(t(df[[x]]) / references_geochem[[reference]][x])
+      ref <- references_geochem[[reference]][x]
+      # Plain numeric columns are assumed to share the reference's unit (see
+      # Details), so the reference unit is dropped to avoid a unit-conversion
+      # factor in the result. Columns with units (e.g. in ASTR objects) keep
+      # it, so that units does the conversion.
+      if (!inherits(df[[x]], "units")) {
+        ref <- as.numeric(ref)
+      }
+      t(t(df[[x]]) / ref)
     },
     elements
     )
