@@ -2,7 +2,7 @@ test_spider_df <- data.frame(
   Sample = c("A", "B", "C", "D"),
   La = c(10, 5, NA, NA),
   Ce = c(20, NA, NA, NA),
-  Nd = c(15, 6, 12, NA),
+  Nd = c(15, 6, 12, NA)
 )
 
 p <- ggplot(test_spider_df) +
