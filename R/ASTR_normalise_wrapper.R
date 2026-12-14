@@ -21,7 +21,8 @@
 #' @param type Character string specifying the type of normalisation. See
 #'   details for available normalisations.
 #' @param reference Character string specifying the reference used for
-#'   normalisation. Must be one of the following:
+#'   normalisation. Required for all types except `"hundred"`, where it must be
+#'   `NULL`:
 #'   * `type = "geochem"`: A geochemical reference composition name; See
 #'   [references_geochem] for available options.
 #'   * `type = "element"`: A column name in `df` against which all other
@@ -30,8 +31,6 @@
 #'   all other rows should be normalised to.
 #' @param id_column String with the column name of the sample IDs in `df`. Only
 #'   used when normalising against a sample. Default is `"ID"`.
-#' @param ... Additional arguments passed to the underlying normalisation
-#'   function.
 #'
 #' @return The normalised data frame.
 #'
@@ -47,23 +46,22 @@
 #' )
 #'
 #' # Geochemical reference normalisation
-#' normalise_data(df, reference = "chondrite")
+#' normalise_data(df, type = "geochem", reference = "chondrite")
 #'
 #' # Element normalisation
-#' normalise_data(df, reference = "La")
+#' normalise_data(df, type = "element", reference = "La")
 #'
 #' # Sample normalisation
-#' normalise_data(df, reference = "A", id_column = "ID")
+#' normalise_data(df, type = "sample", reference = "A", id_column = "ID")
 #'
 #' # Normalisation to 100%
-#' normalise_data(df, reference = "100%")
+#' normalise_data(df, type = "hundred")
 #'
 normalise_data <- function(
   df,
   type = c("hundred", "geochem", "element", "sample"),
   reference = NULL,
-  id_column = "ID",
-  ...
+  id_column = "ID"
 ) {
 
   type <- match.arg(type)
@@ -71,18 +69,42 @@ normalise_data <- function(
   checkmate::assert_data_frame(df)
   checkmate::assert_string(reference, null.ok = TRUE)
 
+  if (type == "hundred" && !is.null(reference)) {
+    stop("`reference` is not used for `type = \"hundred\"` and must be NULL.")
+  }
+  if (type != "hundred" && is.null(reference)) {
+    stop("`reference` must be provided for `type = \"", type, "\"`.")
+  }
+
   switch(type,
     geochem = normalise_geochem(df, reference = reference),
     hundred = normalise_100(df),
     element = normalise_element(df, reference = reference),
-    sample = normalise_sample(df, reference = reference, id_column = id_column),
-    stop(
-      "Unknown reference '", reference, "'. ",
-      "`reference` must be one of: ",
-      "a geochemical reference composition (see `references_geochem`), ",
-      "a column name in `df`, ",
-      "an ID value in `df`, ",
-      "or '100%'."
-    )
+    sample = normalise_sample(df, reference = reference, id_column = id_column)
+  )
+}
+
+# Columns to be normalised: the concentration columns of ASTR objects, all
+# numeric columns otherwise
+normalisation_columns <- function(df) {
+  if (inherits(df, "ASTR")) {
+    setdiff(colnames(get_concentration_columns(df)), "ID")
+  } else {
+    names(df)[purrr::map_lgl(df, is.numeric)]
+  }
+}
+
+# Advice on unit conversion for error messages. Mention of
+# unify_concentration_unit() is optional because some functions convert mass
+# fractions themselves.
+unit_conversion_hint <- function(mass_fractions = FALSE) {
+  paste(
+    c(
+      if (mass_fractions) "Mass fractions can be converted with `unify_concentration_unit()`.",
+      "Concentrations in at% must be converted with `at_to_wt()`, which requires",
+      "the whole composition of the samples.",
+      "Concentrations per volume cannot be converted and must be removed."
+    ),
+    collapse = " "
   )
 }

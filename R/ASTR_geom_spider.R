@@ -13,10 +13,16 @@
 #' The geom will throw an error if any of the supplied elements is not matched by
 #' a column name in the supplied data.
 #'
+#' For [ASTR objects][ASTR] without normalisation (`reference = NULL`), all
+#' elements must have the same unit. Otherwise, an error is thrown and the
+#' values must be converted into a common unit first, e.g. with
+#' [unify_concentration_unit()] for mass fractions or [at_to_wt()] for at%.
+#'
 #' @inheritParams ggplot2::layer
-#' @param reference Character string with what the data should be normalised to;
-#'   see [normalise_data] fur further details. If `NULL`, the default, data will
-#'   not be normalised.
+#' @param reference Character string with the name of the geochemical
+#'   reference composition the data should be normalised to; see
+#'   [references_geochem] for available options and [normalise_geochem] for
+#'   further details. If `NULL`, the default, data will not be normalised.
 #' @param na.rm Logical; retained for compatibility with [ggplot2::layer()].
 #'   `geom_spider()` does not remove missing values. Instead, the line is
 #'   broken at any `NA` element, so each contiguous run of non-missing values
@@ -26,7 +32,7 @@
 #'   aesthetics used to set a fixed value, such as `colour = "red"` or `alpha =
 #'   0.5`.
 #'
-#' @section Aesthetics: `geom_spidergram()` understands the
+#' @section Aesthetics: `geom_spider()` understands the
 #'   following aesthetic values (required aesthetics are in bold):
 #' * **`elements`** (character vector with the list of elements to be plotted)
 #' * `colour`
@@ -121,6 +127,10 @@ geom_spider <- function(mapping = NULL, data = NULL, stat = "identity",
         )
       }
     }
+
+    # Drop units of element columns (e.g. in ASTR objects): pivot_longer()
+    # cannot combine different units, so they must all be the same
+    data[cols] <- drop_shared_unit(data[cols])
 
     # One polyline per row of the input data -> explicit group identity
     data$spider_group <- seq_len(nrow(data))
@@ -224,7 +234,7 @@ GeomSpider <- ggplot2::ggproto(
     not_na <- !is.na(data$y)
     run_ids <- cumsum(c(TRUE, diff(not_na) != 0))
 
-    grobs <- lapply(unique(run_ids[not_na]), function(run) {
+    grobs <- purrr::map(unique(run_ids[not_na]), function(run) {
       segment <- data[not_na & run_ids == run, , drop = FALSE]
       if (nrow(segment) < 2) {
         return(NULL)
@@ -242,10 +252,35 @@ GeomSpider <- ggplot2::ggproto(
       )
     })
 
-    grobs <- Filter(Negate(is.null), grobs)
+    grobs <- purrr::compact(grobs)
     if (length(grobs) == 0) {
       return(grid::nullGrob())
     }
     do.call(grid::grobTree, grobs)
   }
 )
+
+# Drop the units of all columns if they share the same unit. Throws an error if
+# the units differ or only some of the columns have units.
+drop_shared_unit <- function(df) {
+  has_units <- purrr::map_lgl(df, inherits, what = "units")
+  if (!any(has_units)) {
+    return(df)
+  }
+
+  col_units <- purrr::map_chr(df, function(x) {
+    if (inherits(x, "units")) as.character(units(x)) else "no unit"
+  })
+
+  if (length(unique(col_units)) > 1) {
+    stop(
+      "All elements must have the same unit, but found: ",
+      paste0(names(col_units), " [", col_units, "]", collapse = ", "),
+      ". Please convert them into a common unit first. ",
+      unit_conversion_hint(mass_fractions = TRUE)
+    )
+  }
+
+  df[] <- purrr::map(df, units::drop_units)
+  df
+}

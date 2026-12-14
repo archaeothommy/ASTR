@@ -13,9 +13,28 @@ normalise_100(df)
 The input data frame with normalised values.
 }
 \description{
-Rescales all numeric columns in a data frame so that the row sums equal 100.
-This is commonly used in compositional data analysis to express
-concentrations as relative proportions.
+Rescales the values of each row so that they sum up to 100. This is commonly
+used in compositional data analysis to express concentrations as relative
+proportions.
+}
+\details{
+For \link[=ASTR]{ASTR objects}, only the concentration columns are normalised.
+Mass fractions (e.g. ppm or mg/kg) are converted to wt\% before
+normalisation and the results are returned in wt\%. An error is thrown if any
+concentration column is in another unit, because the sum would not be
+meaningful:
+\itemize{
+\item Columns in at\% cannot be converted one by one because the conversion
+depends on the whole composition of a sample. Convert the composition with
+\code{\link[=at_to_wt]{at_to_wt()}} first.
+\item Concentrations per volume (e.g. µg/ml) cannot be converted to wt\% and must
+be removed from the data.
+}
+
+For all other data frames, all numeric columns are normalised. Make sure that
+\code{df} only contains numeric columns that should be part of the sum (e.g.
+concentrations, but not coordinates or isotope ratios) and that they share
+the same unit.
 }
 \examples{
 df <- data.frame(

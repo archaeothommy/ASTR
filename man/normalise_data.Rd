@@ -8,8 +8,7 @@ normalise_data(
   df,
   type = c("hundred", "geochem", "element", "sample"),
   reference = NULL,
-  id_column = "ID",
-  ...
+  id_column = "ID"
 )
 }
 \arguments{
@@ -19,7 +18,8 @@ normalise_data(
 details for available normalisations.}
 
 \item{reference}{Character string specifying the reference used for
-normalisation. Must be one of the following:
+normalisation. Required for all types except \code{"hundred"}, where it must be
+\code{NULL}:
 \itemize{
 \item \code{type = "geochem"}: A geochemical reference composition name; See
 \link{references_geochem} for available options.
@@ -31,9 +31,6 @@ all other rows should be normalised to.
 
 \item{id_column}{String with the column name of the sample IDs in \code{df}. Only
 used when normalising against a sample. Default is \code{"ID"}.}
-
-\item{...}{Additional arguments passed to the underlying normalisation
-function.}
 }
 \value{
 The normalised data frame.
@@ -68,16 +65,16 @@ df <- data.frame(
 )
 
 # Geochemical reference normalisation
-normalise_data(df, reference = "chondrite")
+normalise_data(df, type = "geochem", reference = "chondrite")
 
 # Element normalisation
-normalise_data(df, reference = "La")
+normalise_data(df, type = "element", reference = "La")
 
 # Sample normalisation
-normalise_data(df, reference = "A", id_column = "ID")
+normalise_data(df, type = "sample", reference = "A", id_column = "ID")
 
 # Normalisation to 100\%
-normalise_data(df, reference = "100\%")
+normalise_data(df, type = "hundred")
 
 }
 \seealso{

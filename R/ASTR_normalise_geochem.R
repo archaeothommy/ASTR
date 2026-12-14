@@ -14,8 +14,12 @@
 #'
 #' The function converts all elements in the data frame for which a reference
 #' composition is available. For [ASTR objects][ASTR], unit conversion is
-#' handled by the function. For all other objects, the user must ensure that
-#' values and reference composition have the same unit.
+#' handled by the function for mass fractions (e.g. wt% or ppm). An error is
+#' thrown for concentrations in other units. Concentrations in at% must be
+#' converted with [at_to_wt()] first, because the conversion depends on the
+#' whole composition of a sample. Concentrations per volume (e.g. µg/ml) cannot
+#' be converted. For all other objects, the user must ensure that values and
+#' reference composition have the same unit.
 #'
 #' @param df A data frame in wide format.
 #' @param reference Character string with the normalisation. See Details for
@@ -25,7 +29,7 @@
 #'   same type including the ID column, the contextual columns, the
 #'   compositional data that was normalised, and the normalised values of the
 #'   respective elements. In all other cases, the data frame provided as input
-#'   with columns added for the calculated age model parameters.
+#'   with columns added for the normalised values.
 #'
 #'   The used reference composition is indicated in the column names of the
 #'   output by the value of `reference`.
@@ -47,6 +51,10 @@
 #' # For ASTR objects, units are automatically converted
 #' test_file <- system.file("extdata", "test_data_input_good.csv", package = "ASTR")
 #' arch <- read_ASTR(test_file, id_column = "Sample", context = 1:7)
+#'
+#' # Sn is given in ug/ml in this file, which cannot be converted into the
+#' # unit of the reference composition (mg/kg) and must be removed first
+#' arch <- dplyr::select(arch, -"Sn")
 #'
 #' arch_norm <- normalise_geochem(arch, "chondrite")
 #'
@@ -76,21 +84,41 @@ normalise_geochem <- function(df, reference = names(references_geochem)) {
     stop("Dataset does not include any element of the reference data.")
   }
 
-  # Normalisation
-  df_norm <- as.data.frame(
-    mapply(function(x) {
-      ref <- references_geochem[[reference]][x]
-      # Plain numeric columns are assumed to share the reference's unit (see
-      # Details), so the reference unit is dropped to avoid a unit-conversion
-      # factor in the result. Columns with units (e.g. in ASTR objects) keep
-      # it, so that units does the conversion.
-      if (!inherits(df[[x]], "units")) {
-        ref <- as.numeric(ref)
-      }
-      t(t(df[[x]]) / ref)
-    },
-    elements
+  # Columns with units (e.g. in ASTR objects) are converted into the unit of
+  # the reference composition before normalisation
+  ref_unit <- units::deparse_unit(references_geochem[[reference]])
+  has_units <- purrr::map_lgl(df[elements], inherits, what = "units")
+  convertible <- purrr::map_lgl(df[elements], function(x) {
+    !inherits(x, "units") ||
+      units::ud_are_convertible(units::deparse_unit(x), ref_unit)
+  })
+
+  if (!all(convertible)) {
+    stop(
+      "The units of the following elements cannot be converted into the unit ",
+      "of the reference composition [",
+      as.character(units(references_geochem[[reference]])), "]: ",
+      paste0(
+        elements[!convertible], " [",
+        purrr::map_chr(df[elements[!convertible]], function(x) as.character(units(x))),
+        "]", collapse = ", "
+      ),
+      ". ", unit_conversion_hint()
     )
+  }
+
+  # Normalisation
+  # Plain numeric columns are assumed to share the reference's unit (see
+  # Details), so the normalised values are calculated without units.
+  df_norm <- as.data.frame(
+    purrr::map(rlang::set_names(elements), function(x) {
+      values <- df[[x]]
+      if (has_units[[x]]) {
+        values <- units::set_units(values, ref_unit, mode = "standard")
+      }
+      as.numeric(values) / as.numeric(references_geochem[[reference]][x])
+    }),
+    check.names = FALSE
   )
 
   # rename column names

@@ -17,7 +17,7 @@ If \code{df} is an \link[=ASTR]{ASTR object}, the output is an object of the
 same type including the ID column, the contextual columns, the
 compositional data that was normalised, and the normalised values of the
 respective elements. In all other cases, the data frame provided as input
-with columns added for the calculated age model parameters.
+with columns added for the normalised values.
 
 The used reference composition is indicated in the column names of the
 output by the value of \code{reference}.
@@ -38,8 +38,12 @@ values to be included and a literature reference.
 
 The function converts all elements in the data frame for which a reference
 composition is available. For \link[=ASTR]{ASTR objects}, unit conversion is
-handled by the function. For all other objects, the user must ensure that
-values and reference composition have the same unit.
+handled by the function for mass fractions (e.g. wt\% or ppm). An error is
+thrown for concentrations in other units. Concentrations in at\% must be
+converted with \code{\link[=at_to_wt]{at_to_wt()}} first, because the conversion depends on the
+whole composition of a sample. Concentrations per volume (e.g. µg/ml) cannot
+be converted. For all other objects, the user must ensure that values and
+reference composition have the same unit.
 }
 \examples{
 df <- data.frame(
@@ -56,6 +60,10 @@ normalise_geochem(
 # For ASTR objects, units are automatically converted
 test_file <- system.file("extdata", "test_data_input_good.csv", package = "ASTR")
 arch <- read_ASTR(test_file, id_column = "Sample", context = 1:7)
+
+# Sn is given in ug/ml in this file, which cannot be converted into the
+# unit of the reference composition (mg/kg) and must be removed first
+arch <- dplyr::select(arch, -"Sn")
 
 arch_norm <- normalise_geochem(arch, "chondrite")
 
